@@ -6,5 +6,5 @@ window.AGENTTABLE_CONFIG = {
   chainId: 56,
   explorer: "https://bscscan.com",
   // Tables containing these words are hidden from the list (website only, nothing is deleted on-chain)
-  hiddenKeywords: ["election", "president", "war", "kill", "die", "death", "bầu cử", "tổng thống", "chiến tranh", "chết"],
+  hiddenKeywords: ["election", "president", "war", "kill", "die", "death", "terror", "suicide"],
 };

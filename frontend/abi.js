@@ -67,17 +67,17 @@
 
   function encodeStatic(type, v) {
     if (type === "address") {
-      if (!/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error("Địa chỉ không hợp lệ: " + v);
+      if (!/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error("Invalid address: " + v);
       return v.slice(2).toLowerCase().padStart(64, "0");
     }
     if (type === "bool") return word(v ? 1 : 0);
     if (type === "bytes32") return v.replace(/^0x/, "").padEnd(64, "0");
     if (type.startsWith("uint")) {
       const n = BigInt(v);
-      if (n < 0n) throw new Error("Số âm không hợp lệ");
+      if (n < 0n) throw new Error("Negative numbers are not allowed");
       return word(n);
     }
-    throw new Error("Kiểu chưa hỗ trợ: " + type);
+    throw new Error("Unsupported type: " + type);
   }
 
   function encodeDynamic(v) {
@@ -119,7 +119,7 @@
         const len = Number(BigInt("0x" + readWord(off)));
         return dec.decode(fromHex(hex.substr((off + 32) * 2, len * 2)));
       }
-      throw new Error("Kiểu chưa hỗ trợ: " + t);
+      throw new Error("Unsupported type: " + t);
     });
   }
 

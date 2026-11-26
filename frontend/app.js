@@ -124,7 +124,7 @@
 
   // ------------------------------------------------------------------ create
   const TEMPLATES = [
-    ["🌡️ Weather", "Will the max temperature in Hanoi on __ Dec 2026 be above 25°C?", "Yes", "No", "timeanddate.com — Hanoi weather history"],
+    ["🌡️ Weather", "Will the max temperature in London on __ Dec 2026 be above 10°C?", "Yes", "No", "timeanddate.com — London weather history"],
     ["₿ Crypto price", "Will the BTC/USDT daily candle on __ Dec 2026 (UTC) close above 100,000?", "Yes", "No", "Binance spot, BTC/USDT 1D candle close"],
     ["⚽ Sports", "Will Team A beat Team B on __ Dec 2026?", "Team A wins", "Team A does not win", "Official result on the league website"],
     ["🍜 Just for fun", "Who arrives later to next week's meeting?", "I'm on time", "You're on time", "Both sides confirm"],

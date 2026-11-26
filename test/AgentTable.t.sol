@@ -42,10 +42,10 @@ contract AgentTableTest is Test {
         id = table.createTable{value: stake}(
             opponent,
             arbiter,
-            "Max temperature in Hanoi on 2026-12-01 above 25C?",
+            "Max temperature in London on 2026-12-01 above 10C?",
             "Yes",
             "No",
-            "timeanddate.com Hanoi history page",
+            "timeanddate.com London history page",
             uint40(block.timestamp + 1 days),
             uint40(block.timestamp + 2 days)
         );

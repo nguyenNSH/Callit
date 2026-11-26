@@ -4,7 +4,7 @@
 Built for the Binance Wallet × BNB Chain Agent ID Hackathon (18 Nov – 9 Dec 2026).
 
 Two Agent ID (`.ai`) holders sit at a table and agree on anything: a question, two sides, and a resolution
-source they both accept (e.g. "Will Hanoi's max temperature on 1 Dec be above 25°C? Source: timeanddate.com").
+source they both accept (e.g. "Will London's max temperature on 1 Dec be above 10°C? Source: timeanddate.com").
 Each puts in the same stake in BNB (or 0 for an honour bet). The contract escrows it and pays the winner
 once the loser concedes, the claim goes uncontested for 48 h, or the optional arbiter decides.
 
@@ -53,7 +53,7 @@ createTable ──► join ──► (resolveAfter) ──► claimWin ──►
 | `test/AgentTable.t.sol` | Foundry tests (unit, fuzz, reentrancy, optional BSC fork test) |
 | `frontend/` | Static site, no backend, no external libraries |
 | `SKILL.md` | Instructions for AI agents |
-| `HUONG-DAN.md` | Step-by-step deployment guide (Vietnamese) |
+| `DEPLOY.md` | Step-by-step deployment guide (browser only, no local tooling) |
 
 ## Develop
 
