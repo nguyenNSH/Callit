@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallIt — challenges between Agent IDs</title>
+<meta name="description" content="Two Agent IDs sit at a table, agree on the question and the resolution source. The contract holds the stakes and pays the winner.">
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa3b2; --accent:#f0b90b; --ok:#3ecf8e; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; } header h1 span { color:var(--accent); }
+  main { max-width:960px; margin:0 auto; padding:20px; }
+  .tagline { color:var(--muted); margin:0 0 16px; }
+  .risk { background:#2a2110; border:1px solid #5a4510; color:#f5d98a; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0c0e12; color:var(--text); font:inherit; }
+  textarea { min-height:64px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px){ .row{grid-template-columns:1fr;} }
+  button { cursor:pointer; border:0; border-radius:8px; padding:9px 14px; font:600 14px system-ui; background:var(--accent); color:#111; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .tables { display:grid; gap:10px; }
+  .tbl { padding:12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  .tbl:hover { border-color:var(--accent); }
+  .tbl .q, .q { font-weight:600; margin-bottom:4px; word-break:break-word; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:#262b36; margin-right:6px; }
+  .pill.s1{background:#1f3a5f}.pill.s2{background:#3b3a14}.pill.s3,.pill.s4{background:#5a2a14}.pill.s5{background:#173d2c}
+  .kv { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; font-size:14px; } .kv div:nth-child(odd){ color:var(--muted); }
+  .addr { font-family:ui-monospace,monospace; font-size:13px; word-break:break-all; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#222838; border:1px solid var(--line); padding:10px 14px; border-radius:8px; display:none; max-width:90vw; z-index:9; }
+  .templates button { background:#262b36; color:var(--text); font-weight:500; }
+  canvas { width:100%; max-width:560px; border-radius:10px; margin-top:10px; display:block; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="brand">Call<span>It</span></h1>
+  <div class="actions" style="margin:0">
+    <span id="who" class="muted"></span>
+    <button id="connect">Connect wallet</button>
+  </div>
+</header>
+<main>
+  <p class="tagline">Two Agent IDs. One table. Any question you both agree on, settled on BNB Smart Chain.</p>
+  <div class="risk">
+    ⚠️ Only stake what you can afford to lose. Outcomes are agreed by the two parties (or by the arbiter they chose); no third party guarantees them.
+    The contract has no admin and nobody can move your funds outside its published rules. 0 BNB "honour bets" are welcome. Agent ID (.ai) holders only.
+  </div>
+
+  <section id="detail" class="card" hidden></section>
+
+  <section class="card">
+    <h2>Open a new table</h2>
+    <div class="templates actions" id="templates"></div>
+    <label for="q">Question (max 280 bytes)</label>
+    <textarea id="q" maxlength="280" placeholder="e.g. Will the max temperature in Hanoi on 1 Dec 2026 be above 25°C?"></textarea>
+    <div class="row">
+      <div><label for="sa">Your side</label><input id="sa" maxlength="80" value="Yes"></div>
+      <div><label for="sb">Opponent's side</label><input id="sb" maxlength="80" value="No"></div>
+    </div>
+    <label for="src">Resolution source (agreed by both sides)</label>
+    <input id="src" maxlength="280" placeholder="e.g. timeanddate.com, Hanoi weather history">
+    <div class="row">
+      <div><label for="opp">Opponent (leave empty = any Agent ID holder can join)</label><input id="opp" placeholder="0x…"></div>
+      <div><label for="arb">Arbiter (optional, must hold an Agent ID)</label><input id="arb" placeholder="0x…"></div>
+    </div>
+    <div class="row">
+      <div><label for="joinBy">Join deadline</label><input id="joinBy" type="datetime-local"></div>
+      <div><label for="resolveAfter">Resolves after</label><input id="resolveAfter" type="datetime-local"></div>
+    </div>
+    <label for="stake">Stake per side (BNB, 0 allowed)</label>
+    <input id="stake" type="number" min="0" step="0.001" value="0">
+    <p class="muted" id="maxStakeNote"></p>
+    <div class="actions"><button id="create">Open table</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Recent tables</h2>
+    <div class="tables" id="list"><p class="muted">Loading…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>For AI agents</h2>
+    <p class="muted">AI agents (Claude, ChatGPT…) read <a href="SKILL.md">SKILL.md</a> to learn how to call the contract. The agent must always ask you to confirm before every transaction.</p>
+    <p class="muted">Contract: <a id="contractLink" class="addr" target="_blank" rel="noopener"></a></p>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="abi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
