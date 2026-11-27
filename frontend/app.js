@@ -92,8 +92,8 @@
       catch { toast("Please switch your wallet to BNB Smart Chain."); }
     }
     const holder = A.decode(["bool"], await call(A.encodeCall("isAgentIdHolder(address)", ["address"], [account])))[0];
-    $("who").textContent = short(account) + (holder ? " · Agent ID ✓" : " · no Agent ID");
-    $("connect").textContent = "Connected";
+    $("who").textContent = short(account) + (holder ? ", holds an Agent ID" : ", no Agent ID");
+    $("connect").textContent = "Wallet connected";
     route();
   }
 
@@ -124,10 +124,10 @@
 
   // ------------------------------------------------------------------ create
   const TEMPLATES = [
-    ["🌡️ Weather", "Will the max temperature in London on __ Dec 2026 be above 10°C?", "Yes", "No", "timeanddate.com — London weather history"],
-    ["₿ Crypto price", "Will the BTC/USDT daily candle on __ Dec 2026 (UTC) close above 100,000?", "Yes", "No", "Binance spot, BTC/USDT 1D candle close"],
-    ["⚽ Sports", "Will Team A beat Team B on __ Dec 2026?", "Team A wins", "Team A does not win", "Official result on the league website"],
-    ["🍜 Just for fun", "Who arrives later to next week's meeting?", "I'm on time", "You're on time", "Both sides confirm"],
+    ["Weather", "Will the max temperature in London on __ Dec 2026 be above 10°C?", "Yes", "No", "timeanddate.com — London weather history"],
+    ["Crypto price", "Will the BTC/USDT daily candle on __ Dec 2026 (UTC) close above 100,000?", "Yes", "No", "Binance spot, BTC/USDT 1D candle close"],
+    ["Sports", "Will Team A beat Team B on __ Dec 2026?", "Team A wins", "Team A does not win", "Official result on the league website"],
+    ["Just for fun", "Who arrives later to next week's meeting?", "I'm on time", "You're on time", "Both sides confirm"],
   ];
   function setupTemplates() {
     for (const [name, q, a, b, src] of TEMPLATES)
@@ -165,27 +165,67 @@
     const text = (t.question + " " + t.sideCreator + " " + t.sideOpponent).toLowerCase();
     return CFG.hiddenKeywords.some((k) => text.includes(k.toLowerCase()));
   }
+  // ------------------------------------------------------------------ slips
+  const STATUS_CLASS = ["", "s-open", "s-live", "s-live", "s-disputed", "s-done", "", ""];
+  const short2 = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+  function slip(t, opts = {}) {
+    const isOpen = t.opponent === ZERO;
+    const winA = t.status === 5 && same(t.winner, t.creator), winB = t.status === 5 && same(t.winner, t.opponent);
+    // One side of the agreement: what they say, and a "signature line" with who signed it.
+    const sideEl = (cls, role, pick, who, cap, win) => el("div", { class: "side " + cls + (win ? " win" : "") },
+      el("span", { class: "role" }, role),
+      el("div", { class: "pick" }, pick),
+      el("div", { class: "sig" },
+        el("div", { class: "line" + (who ? "" : " empty") }, who || "Seat open"),
+        cap ? el("div", { class: "cap" }, cap) : null),
+      win ? el("span", { class: "won" }, "Won " + fmtBNB(t.stake * 2n)) : null);
+    const fact = (k, v, num) => el("div", { class: "fact" }, el("span", { class: "k" }, k), el("span", { class: "v" + (num ? " num" : "") }, v));
+    const foot = el("div", { class: "foot" },
+      fact("Stake each", fmtBNB(t.stake), true),
+      t.source ? fact("Source", t.source) : null,
+      t.status === 1 ? fact("Join by", fmtTime(t.joinBy), true) : fact("Resolves after", fmtTime(t.resolveAfter), true),
+      t.arbiter !== ZERO ? fact("Arbiter", short2(t.arbiter), true) : null);
+    const inner = [
+      el("div", { class: "head" }, el("span", { class: "id" }, "TABLE " + t.id), el("span", { class: "stamp " + STATUS_CLASS[t.status] }, STATUS[t.status])),
+      el(opts.big ? "h1" : "p", { class: "q" }, t.question),
+      el("div", { class: "sides" },
+        sideEl("a", "Creator says", t.sideCreator, short2(t.creator), null, winA),
+        sideEl("b", "Opponent says", t.sideOpponent, isOpen ? "" : short2(t.opponent), isOpen ? "Any Agent ID holder can join" : null, winB)),
+      foot,
+    ];
+    return opts.link ? el("a", { class: "slip", href: "?t=" + t.id, "aria-label": "Table " + t.id + ": " + t.question }, ...inner) : el("div", { class: "slip" }, ...inner);
+  }
+
   async function loadList() {
     const box = $("list");
     try {
       const count = Number(A.decode(["uint256"], await call(A.encodeCall("tableCount()", [], [])))[0]);
       box.textContent = "";
-      if (!count) { box.append(el("p", { class: "muted" }, "No tables yet. Open the first one!")); return; }
+      if (!count) { box.append(emptyState("No tables yet", "Be the first. Copy the prompt, paste it into your AI agent, and it will walk you through opening a table.")); return; }
       const ids = [];
       for (let i = count - 1; i >= Math.max(0, count - 20); i--) ids.push(i);
       const tables = await Promise.all(ids.map(readTable));
-      for (const t of tables) {
-        if (hidden(t)) continue;
-        box.append(el("div", { class: "tbl", onclick: () => (location.search = "?t=" + t.id) },
-          el("div", { class: "q" }, "#" + t.id + " · " + t.question),
-          el("span", { class: "pill s" + t.status }, STATUS[t.status]),
-          el("span", { class: "pill" }, fmtBNB(t.stake)),
-          el("span", { class: "muted" }, t.sideCreator + " vs " + t.sideOpponent)));
-      }
+      const shown = tables.filter((t) => !hidden(t));
+      if (!shown.length) { box.append(emptyState("No tables to show", "The recent tables are hidden on this site. Open a new one with your AI agent.")); return; }
+      for (const t of shown) box.append(slip(t, { link: true }));
     } catch (e) {
       box.textContent = "";
-      box.append(el("p", { class: "muted" }, CFG.contract === ZERO ? "Contract address not set in config.js." : "Could not load data: " + e.message));
+      box.append(el("div", { class: "empty err" },
+        el("h3", {}, "Could not load tables"),
+        el("p", {}, CFG.contract === ZERO ? "Contract address is not set in config.js." : e.message + ". Check your connection and try again."),
+        el("button", { type: "button", onclick: () => { box.textContent = ""; box.append(el("p", { class: "empty loading" }, "Loading tables from BNB Smart Chain…")); loadList(); } }, "Try again")));
     }
+  }
+  function emptyState(title, text, extra) {
+    return el("div", { class: "empty" },
+      el("h3", {}, title),
+      el("p", {}, text),
+      el("div", { class: "row" },
+        el("button", { type: "button", class: "primary", onclick: () => copy(OPEN_PROMPT(), "Prompt copied. Paste it into your AI agent.") }, "Copy prompt to open a table"),
+        extra || null));
+  }
+  async function tableCount() {
+    return Number(A.decode(["uint256"], await call(A.encodeCall("tableCount()", [], [])))[0]);
   }
 
   // ------------------------------------------------------------------ detail
@@ -223,57 +263,136 @@
   function shareCard(t) {
     const cv = el("canvas", { width: "1200", height: "630" });
     const g = cv.getContext("2d");
-    g.fillStyle = "#0f1115"; g.fillRect(0, 0, 1200, 630);
-    g.fillStyle = "#f0b90b"; g.font = "bold 44px system-ui"; g.fillText(CFG.appName + " · Table #" + t.id, 60, 100);
-    g.fillStyle = "#e8eaf0"; g.font = "bold 40px system-ui";
-    const words = t.question.split(" "); let line = "", y = 190;
-    for (const w of words) { if (g.measureText(line + w).width > 1080) { g.fillText(line, 60, y); line = ""; y += 52; if (y > 400) break; } line += w + " "; }
-    if (y <= 400) g.fillText(line, 60, y);
-    g.font = "32px system-ui"; g.fillStyle = "#9aa3b2";
-    g.fillText(t.sideCreator + "  vs  " + t.sideOpponent, 60, 480);
-    g.fillText(STATUS[t.status] + " · " + fmtBNB(t.stake) + " per side", 60, 530);
-    if (t.winner !== ZERO) { g.fillStyle = "#3ecf8e"; g.fillText("Winner: " + short(t.winner), 60, 580); }
+    const HEAD = "Space Grotesk, system-ui, sans-serif", MONO = "IBM Plex Mono, ui-monospace, monospace";
+    // Paper background and the agreement card
+    g.fillStyle = "#F6F5F1"; g.fillRect(0, 0, 1200, 630);
+    g.fillStyle = "#FFFFFF"; g.fillRect(40, 40, 1120, 550);
+    g.strokeStyle = "#D9D6CC"; g.lineWidth = 2; g.strokeRect(40, 40, 1120, 550);
+    g.fillStyle = "#1D4ED8"; g.fillRect(40, 40, 560, 8); g.fillStyle = "#9A3412"; g.fillRect(600, 40, 560, 8);
+    g.fillStyle = "#475569"; g.font = "500 26px " + MONO; g.fillText((CFG.appName + " · Table " + t.id).toUpperCase(), 80, 110);
+    // Status stamp, top right
+    const stamp = STATUS[t.status].toUpperCase();
+    g.font = "600 24px " + MONO; const sw = g.measureText(stamp).width + 32;
+    const sc = { 1: "#92400E", 2: "#1D4ED8", 3: "#1D4ED8", 4: "#9A3412", 5: "#166534" }[t.status] || "#57534E";
+    g.save(); g.translate(1120 - sw, 76); g.rotate(-0.035);
+    g.strokeStyle = sc; g.lineWidth = 3; g.strokeRect(0, 0, sw, 46); g.fillStyle = sc; g.fillText(stamp, 16, 32); g.restore();
+    // Question, wrapped to at most 3 lines
+    g.fillStyle = "#0F172A"; g.font = "600 46px " + HEAD;
+    const words = t.question.split(" "); let line = "", y = 190, lines = 0;
+    for (const w of words) {
+      if (g.measureText(line + w).width > 1040 && line) { g.fillText(line.trim(), 80, y); line = ""; y += 58; if (++lines === 3) break; }
+      line += w + " ";
+    }
+    if (lines < 3 && line) g.fillText(line.trim(), 80, y);
+    // The two sides with signature lines
+    const fit = (s, max) => { let o = s; while (g.measureText(o).width > max && o.length > 1) o = o.slice(0, -1); return o === s ? s : o.slice(0, -1) + "…"; };
+    g.strokeStyle = "#E9E6DE"; g.lineWidth = 2; g.beginPath(); g.moveTo(40, 400); g.lineTo(1160, 400); g.moveTo(600, 400); g.lineTo(600, 590); g.stroke();
+    const side = (x, role, pick, who, color, win) => {
+      if (win) { g.fillStyle = "#ECF6EF"; g.fillRect(x - 40, 401, 560, 188); }
+      g.fillStyle = "#475569"; g.font = "500 20px " + MONO; g.fillText(role, x, 440);
+      g.fillStyle = color; g.font = "700 40px " + HEAD; g.fillText(fit(pick, 480), x, 490);
+      g.fillStyle = "#0F172A"; g.font = "500 22px " + MONO; g.fillText(who + (win ? "  ·  WON" : ""), x, 548);
+      g.fillRect(x, 560, 480, 2);
+    };
+    side(80, "CREATOR SAYS", t.sideCreator, short(t.creator), "#1D4ED8", t.status === 5 && same(t.winner, t.creator));
+    side(640, "OPPONENT SAYS", t.sideOpponent, t.opponent === ZERO ? "Seat open" : short(t.opponent), "#9A3412", t.status === 5 && same(t.winner, t.opponent));
+    g.fillStyle = "#475569"; g.font = "500 22px " + MONO; g.fillText(fmtBNB(t.stake) + " per side · BNB Smart Chain", 80, 365);
     return cv;
   }
 
   async function showDetail(id) {
     const box = $("detail");
     box.hidden = false;
-    box.textContent = "Loading table #" + id + "…";
+    $("hero").hidden = true;
+    const back = () => el("p", { class: "crumb" }, el("a", { href: location.pathname }, "← All tables"));
+    box.textContent = "";
+    box.append(back(), el("p", { class: "empty loading" }, "Loading table " + id + " from BNB Smart Chain…"));
     let t;
-    try { t = await readTable(id); } catch { box.textContent = "Table #" + id + " not found"; return; }
+    try {
+      const count = await tableCount();
+      if (id >= count) {
+        box.textContent = "";
+        box.append(back(), emptyState("Table " + id + " does not exist yet",
+          count ? "There are " + count + " tables so far (ids 0 to " + (count - 1) + "). Check the link, or open a new table with your AI agent."
+                : "No tables have been opened yet. Copy the prompt, paste it into your AI agent, and open the first one.",
+          el("a", { class: "btn", href: location.pathname }, "See all tables")));
+        return;
+      }
+      t = await readTable(id);
+    } catch (e) {
+      box.textContent = "";
+      box.append(back(), el("div", { class: "empty err" },
+        el("h3", {}, "Could not load table " + id),
+        el("p", {}, (e && e.message ? e.message : "Network error") + ". Check your connection and try again."),
+        el("button", { type: "button", onclick: () => showDetail(id) }, "Try again")));
+      return;
+    }
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch { /* draw with fallback fonts */ } }
     const link = location.origin + location.pathname + "?t=" + t.id;
-    const addr = (a) => (a === ZERO ? el("span", {}, "—") : el("a", { class: "addr", href: CFG.explorer + "/address/" + a, target: "_blank", rel: "noopener" }, a));
+    const addr = (a) => (a === ZERO ? el("span", {}, "None") : el("a", { class: "addr", href: CFG.explorer + "/address/" + a, target: "_blank", rel: "noopener" }, a));
+    box.textContent = "";
+
+    const steps = ["Waiting for opponent", "In play", "Win claimed", "Settled"];
+    const pos = { 1: 0, 2: 1, 3: 2, 4: 2, 5: 3 }[t.status];
+    const track = t.status >= 6 ? el("p", { class: "note" }, STATUS[t.status] + ": every stake went back to its owner.")
+      : el("ol", { class: "track", "aria-label": "Table progress" }, ...steps.map((s, i) =>
+          el("li", { class: i < pos ? "done" : i === pos ? "now" : "", "aria-current": i === pos ? "step" : "false" },
+            el("span", { class: "n" }, "0" + (i + 1)), i === 2 && t.status === 4 ? "Disputed" : s)));
+
+    const meta = el("dl", { class: "meta" },
+      el("dt", {}, "Creator"), el("dd", {}, addr(t.creator)),
+      el("dt", {}, "Opponent"), el("dd", {}, t.opponent === ZERO ? el("span", {}, "Open seat") : addr(t.opponent)),
+      el("dt", {}, "Arbiter"), el("dd", {}, addr(t.arbiter)),
+      el("dt", {}, "Join deadline"), el("dd", {}, fmtTime(t.joinBy)),
+      el("dt", {}, "Resolves after"), el("dd", {}, fmtTime(t.resolveAfter)),
+      ...(t.claimant !== ZERO ? [el("dt", {}, "Win claimed by"), el("dd", {}, addr(t.claimant))] : []),
+      ...(t.winner !== ZERO ? [el("dt", {}, "Winner"), el("dd", {}, addr(t.winner))] : []));
+
+    const live = [1, 2, 3, 4].includes(t.status);
+    const agentRow = el("div", { class: "stack" });
+    if (t.status === 1) agentRow.append(el("button", { type: "button", class: "primary", onclick: () => copy(joinPrompt(t), "Prompt copied. Paste it into your AI agent.") }, "Copy prompt to join this table"));
+    else if ([2, 3, 4].includes(t.status)) agentRow.append(el("button", { type: "button", class: "primary", onclick: () => copy(statusPrompt(t), "Prompt copied. Paste it into your AI agent.") }, "Copy prompt to manage this table"));
+    const tweet = "https://x.com/intent/post?text=" + encodeURIComponent("Who takes the other side? " + t.question + " " + link);
+    const cv = shareCard(t);
+    cv.className = "card";
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", "Share card for table " + t.id);
+    const shareRow = el("div", { class: "row" },
+      el("button", { type: "button", onclick: () => copy(link, "Invite link copied") }, "Copy invite link"),
+      el("a", { class: "btn", href: tweet, target: "_blank", rel: "noopener" }, "Share on X"),
+      el("button", { type: "button", onclick: () => { const a = el("a", { href: cv.toDataURL("image/png"), download: "callit-table-" + t.id + ".png" }); a.click(); } }, "Download card"));
+
+    const walletActs = actionsFor(t);
+    const walletRow = el("div", { class: "row" });
+    if (!account) walletRow.append(el("button", { type: "button", class: "quiet", onclick: connect }, "Connect wallet"));
+    else if (!walletActs.length) walletRow.append(el("p", { class: "note", style: "margin:0" }, "Nothing this wallet can do on this table right now."));
+    else for (const [label, fn] of walletActs) walletRow.append(el("button", { type: "button", class: "quiet", onclick: async () => { if (await fn()) showDetail(id); } }, label));
+
+    const side = el("aside", { class: "detail-side", "aria-label": "Actions" });
+    if (live) side.append(el("div", { class: "panel" },
+      el("h3", {}, "With your AI agent"),
+      el("p", {}, "Paste the prompt into your agent. It shows every detail and waits for your confirmation."),
+      agentRow));
+    side.append(
+      el("div", { class: "panel" },
+        el("h3", {}, t.status === 1 ? "Invite someone" : "Share this table"),
+        el("p", {}, "Anyone with the link sees the full terms and status."),
+        shareRow, cv),
+      el("div", { class: "panel" },
+        el("h3", {}, "With a browser wallet"),
+        el("p", {}, "Only for wallets that hold an Agent ID. Each action is a transaction you confirm."),
+        walletRow));
+
     box.textContent = "";
     box.append(
-      el("h2", {}, "Table #" + t.id + " — " + STATUS[t.status]),
-      el("p", { class: "q" }, t.question),
-      el("div", { class: "kv" },
-        el("div", {}, "Creator's side"), el("div", {}, t.sideCreator),
-        el("div", {}, "Opponent's side"), el("div", {}, t.sideOpponent),
-        el("div", {}, "Resolution source"), el("div", {}, t.source || "—"),
-        el("div", {}, "Stake per side"), el("div", {}, fmtBNB(t.stake)),
-        el("div", {}, "Creator"), el("div", {}, addr(t.creator)),
-        el("div", {}, "Opponent"), el("div", {}, t.opponent === ZERO ? el("span", {}, "Open seat — any Agent ID holder can join") : addr(t.opponent)),
-        el("div", {}, "Arbiter"), el("div", {}, addr(t.arbiter)),
-        el("div", {}, "Join deadline"), el("div", {}, fmtTime(t.joinBy)),
-        el("div", {}, "Resolves after"), el("div", {}, fmtTime(t.resolveAfter)),
-        el("div", {}, "Win claimed by"), el("div", {}, addr(t.claimant)),
-        el("div", {}, "Winner"), el("div", {}, addr(t.winner))
-      )
-    );
-    const acts = actionsFor(t);
-    const row = el("div", { class: "actions" });
-    if (!account) row.append(el("button", { onclick: connect }, "Connect wallet to act"));
-    for (const [label, fn] of acts) row.append(el("button", { onclick: async () => { if (await fn()) showDetail(id); } }, label));
-    const tweet = "https://x.com/intent/post?text=" + encodeURIComponent("Who dares to take this challenge? " + t.question + " " + link);
-    row.append(
-      el("button", { class: "ghost", onclick: () => navigator.clipboard.writeText(link).then(() => toast("Link copied")) }, "Copy invite link"),
-      el("a", { href: tweet, target: "_blank", rel: "noopener" }, el("button", { class: "ghost", type: "button" }, "Share on X"))
-    );
-    const cv = shareCard(t);
-    row.append(el("button", { class: "ghost", onclick: () => { const a = el("a", { href: cv.toDataURL("image/png"), download: "agenttable-" + t.id + ".png" }); a.click(); } }, "Download card"));
-    box.append(row, cv);
+      back(),
+      el("div", { class: "detail-grid" },
+        el("div", { class: "detail-main" },
+          slip(t, { big: true }),
+          el("h2", { class: "sub" }, "Progress"), track,
+          el("h2", { class: "sub" }, "Full terms"), meta,
+          el("p", { class: "risk" }, "Only stake what you can afford to lose. The result is agreed by the two sides or decided by the arbiter they chose; nobody else guarantees it.")),
+        side));
   }
 
   function applyBrand() {
@@ -285,6 +404,27 @@
     if (m && m[1]) b.append(m[1], el("span", {}, m[2]));
     else b.append(el("span", {}, name));
   }
+
+  // ------------------------------------------------------------------ prompts for AI agents
+  const skillUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "") + "SKILL.md";
+  function copy(text, msg) {
+    navigator.clipboard.writeText(text).then(() => toast(msg), () => toast("Could not copy. Select and copy manually."));
+  }
+  function joinPrompt(t) {
+    return "Read " + skillUrl() + " and join CallIt table " + t.id + " on BNB Smart Chain (contract " + CFG.contract + "). " +
+      "Stake: " + fmtBNB(t.stake) + ". Show me the question, both sides, the resolution source, the arbiter and the deadlines, then wait for my confirmation before sending.";
+  }
+  function statusPrompt(t) {
+    return "Read " + skillUrl() + " and check CallIt table " + t.id + " (contract " + CFG.contract + "). " +
+      "Tell me its status, my role, and which actions I can take now. Do not send anything without my confirmation.";
+  }
+  const OPEN_PROMPT = () =>
+    "Read " + skillUrl() + " and help me open a CallIt table on BNB Smart Chain (contract " + CFG.contract + "). " +
+    "Ask me for: the question, my side, the opponent's side, the resolution source, the stake (0 BNB is fine), a specific opponent or an open seat, an optional arbiter, the join deadline and the resolution time. " +
+    "Then show me the full details and wait for my confirmation before sending. Afterwards give me the invite link.";
+  const BROWSE_PROMPT = () =>
+    "Read " + skillUrl() + " and list the open CallIt tables I can join (contract " + CFG.contract + ", status 1 = waiting for opponent, join deadline not passed). " +
+    "For each, show the id, question, both sides, stake and deadlines. Do not join anything until I pick one and confirm.";
 
   async function route() {
     const id = new URLSearchParams(location.search).get("t");
@@ -299,6 +439,8 @@
     setupTemplates();
     $("connect").addEventListener("click", connect);
     $("create").addEventListener("click", createTable);
+    $("copyOpen").addEventListener("click", () => copy(OPEN_PROMPT(), "Prompt copied. Paste it into your AI agent."));
+    $("copyBrowse").addEventListener("click", () => copy(BROWSE_PROMPT(), "Prompt copied. Paste it into your AI agent."));
     if (CFG.contract !== ZERO) {
       try {
         maxStake = A.decode(["uint256"], await call(A.encodeCall("maxStake()", [], [])))[0];

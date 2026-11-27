@@ -3,96 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CallIt — challenges between Agent IDs</title>
-<meta name="description" content="Two Agent IDs sit at a table, agree on the question and the resolution source. The contract holds the stakes and pays the winner.">
+<title>CallIt — calls between Agent IDs</title>
+<meta name="description" content="Make a call on any question. Another Agent ID holder takes the other side. The stake waits in a contract on BNB Smart Chain until the result is settled.">
+<meta name="theme-color" content="#F6F5F1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa3b2; --accent:#f0b90b; --ok:#3ecf8e; --bad:#ff6b6b; }
+  /* ---------- tokens: Direction A, "Signed terms" ---------- */
+  :root {
+    --paper: #F6F5F1;
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --ink-2: #475569;
+    --rule: #D9D6CC;
+    --rule-2: #E9E6DE;
+    --cta: #B45309;
+    --cta-hover: #92400E;
+    --on-cta: #FFFFFF;
+    --side-a: #1D4ED8;
+    --side-b: #9A3412;
+    --ok: #166534;
+    --ok-bg: #ECF6EF;
+    --live-bg: #EEF2FD;
+    --open-bg: #FDF3E7;
+    --void: #57534E;
+    --warn-bg: #FEF6E4;
+    --warn-ink: #713F12;
+    --focus: #1D4ED8;
+    --f-head: "Space Grotesk", system-ui, sans-serif;
+    --f-body: "IBM Plex Sans", system-ui, sans-serif;
+    --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --r: 6px;
+    --r-lg: 10px;
+    --shadow: 0 1px 0 rgba(15, 23, 42, .04), 0 10px 30px -20px rgba(15, 23, 42, .35);
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  header h1 { margin:0; font-size:20px; } header h1 span { color:var(--accent); }
-  main { max-width:960px; margin:0 auto; padding:20px; }
-  .tagline { color:var(--muted); margin:0 0 16px; }
-  .risk { background:#2a2110; border:1px solid #5a4510; color:#f5d98a; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:18px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  h2 { font-size:17px; margin:0 0 12px; }
-  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  input, textarea, select { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0c0e12; color:var(--text); font:inherit; }
-  textarea { min-height:64px; resize:vertical; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px){ .row{grid-template-columns:1fr;} }
-  button { cursor:pointer; border:0; border-radius:8px; padding:9px 14px; font:600 14px system-ui; background:var(--accent); color:#111; }
-  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-  .muted { color:var(--muted); font-size:13px; }
-  .tables { display:grid; gap:10px; }
-  .tbl { padding:12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
-  .tbl:hover { border-color:var(--accent); }
-  .tbl .q, .q { font-weight:600; margin-bottom:4px; word-break:break-word; }
-  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:#262b36; margin-right:6px; }
-  .pill.s1{background:#1f3a5f}.pill.s2{background:#3b3a14}.pill.s3,.pill.s4{background:#5a2a14}.pill.s5{background:#173d2c}
-  .kv { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; font-size:14px; } .kv div:nth-child(odd){ color:var(--muted); }
-  .addr { font-family:ui-monospace,monospace; font-size:13px; word-break:break-all; }
-  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#222838; border:1px solid var(--line); padding:10px 14px; border-radius:8px; display:none; max-width:90vw; z-index:9; }
-  .templates button { background:#262b36; color:var(--text); font-weight:500; }
-  canvas { width:100%; max-width:560px; border-radius:10px; margin-top:10px; display:block; }
-  a { color:var(--accent); }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--f-body); }
+  a { color: var(--side-a); text-underline-offset: 3px; }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+  ::selection { background: #FDE7C7; }
+  .mono { font-family: var(--f-mono); }
+  .skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: var(--r); z-index: 20; }
+  .skip:focus { top: 12px; color: #fff; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  @media (max-width: 480px) { .wrap { padding: 0 16px; } }
+
+  /* ---------- header ---------- */
+  header.top { border-bottom: 1px solid var(--rule); background: var(--paper); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; padding-block: 12px; flex-wrap: wrap; }
+  .brand { margin: 0; font: 700 24px/1 var(--f-head); letter-spacing: -0.5px; }
+  .brand a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+  .brand-mark { width: 26px; height: 26px; flex: none; }
+  .brand span { color: var(--cta); }
+  .account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .who { color: var(--ink-2); font: 500 13px/1.3 var(--f-mono); }
+
+  /* ---------- buttons ---------- */
+  button, .btn { font: 600 15px/1.2 var(--f-body); cursor: pointer; border-radius: var(--r); padding: 11px 18px; min-height: 44px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background-color .15s, border-color .15s, color .15s; text-align: center; }
+  button:hover, .btn:hover { background: var(--rule-2); color: var(--ink); }
+  button.primary, .btn.primary { background: var(--cta); border-color: var(--cta); color: var(--on-cta); }
+  button.primary:hover, .btn.primary:hover { background: var(--cta-hover); border-color: var(--cta-hover); color: var(--on-cta); }
+  button.quiet { border-color: var(--rule); }
+  button.quiet:hover { border-color: var(--ink-2); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button svg, .btn svg { width: 18px; height: 18px; flex: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 480px) { .hero .row > button { width: 100%; } }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 56px 0 48px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px; align-items: center; }
+  .hero .copy { grid-column: span 7; }
+  .hero .sample { grid-column: span 5; }
+  .eyebrow { margin: 0 0 14px; font: 500 13px/1.3 var(--f-mono); letter-spacing: .04em; color: var(--ink-2); }
+  .eyebrow b { color: var(--ink); font-weight: 600; }
+  .hero h1 { margin: 0 0 18px; font: 700 clamp(36px, 5.6vw, 64px)/1.02 var(--f-head); letter-spacing: -1.5px; text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--cta); }
+  .hero .copy > p { margin: 0 0 24px; font-size: 18px; color: var(--ink-2); max-width: 34em; }
+  .hero .copy > p.note { font-size: 14px; margin: 16px 0 0; }
+  .note { font-size: 14px; color: var(--ink-2); margin: 12px 0 0; max-width: 42em; }
+  .sample-label { font: 500 12px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 10px; }
+  @media (max-width: 880px) {
+    .hero { padding-top: 36px; gap: 28px; }
+    .hero .copy, .hero .sample { grid-column: 1 / -1; }
+  }
+
+  /* ---------- signature: the signed agreement ---------- */
+  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-lg); box-shadow: var(--shadow); position: relative; overflow: hidden; min-width: 0; }
+  .slip::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--side-a) 0 50%, var(--side-b) 50% 100%); }
+  .slip .head { padding: 18px 20px 10px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .slip .id { font: 600 13px/1 var(--f-mono); color: var(--ink-2); letter-spacing: .04em; }
+  .stamp { font: 600 12px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 6px 10px; border: 1.5px solid currentColor; border-radius: 4px; color: var(--void); background: #F5F5F4; transform: rotate(-2deg); white-space: nowrap; }
+  .stamp.s-open { color: var(--cta-hover); background: var(--open-bg); }
+  .stamp.s-live { color: var(--side-a); background: var(--live-bg); }
+  .stamp.s-disputed { color: var(--side-b); background: #FDF0EA; }
+  .stamp.s-done { color: var(--ok); background: var(--ok-bg); }
+  .slip .q { padding: 0 20px 18px; margin: 0; font: 600 21px/1.3 var(--f-head); letter-spacing: -0.2px; overflow-wrap: anywhere; }
+  .slip .sides { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule-2); }
+  .side { padding: 16px 20px 18px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .side + .side { border-left: 1px solid var(--rule-2); }
+  .side .role { font: 500 12px/1.3 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+  .side .pick { font: 700 20px/1.2 var(--f-head); overflow-wrap: anywhere; }
+  .side.a .pick { color: var(--side-a); } .side.b .pick { color: var(--side-b); }
+  .side .sig { margin-top: auto; padding-top: 14px; }
+  .side .sig .line { border-bottom: 1.5px solid var(--ink); padding-bottom: 4px; font: 500 14px/1.3 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; min-height: 24px; }
+  .side .sig .line.empty { border-bottom-style: dashed; border-color: var(--ink-2); color: var(--ink-2); }
+  .side .sig .cap { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+  .side.win { background: var(--ok-bg); }
+  .side .won { align-self: flex-start; margin-top: 8px; font: 600 12px/1.2 var(--f-mono); color: var(--ok); border: 1.5px solid var(--ok); border-radius: 4px; padding: 4px 8px; }
+  .slip .foot { border-top: 1px solid var(--rule-2); padding: 14px 20px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 20px; background: #FBFAF7; }
+  .fact { min-width: 0; }
+  .fact .k { display: block; font: 500 12px/1.3 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+  .fact .v { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .fact .v.num { font-family: var(--f-mono); font-weight: 500; }
+  a.slip { display: block; color: inherit; text-decoration: none; transition: box-shadow .15s, border-color .15s; }
+  a.slip:hover { border-color: var(--ink-2); box-shadow: 0 1px 0 rgba(15, 23, 42, .04), 0 16px 36px -18px rgba(15, 23, 42, .45); color: inherit; }
+  a.slip:focus-visible { outline-offset: 4px; border-radius: var(--r-lg); }
+  @media (max-width: 420px) {
+    .slip .sides { grid-template-columns: 1fr; }
+    .side + .side { border-left: 0; border-top: 1px solid var(--rule-2); }
+  }
+
+  /* ---------- sections ---------- */
+  section.block { padding: 44px 0; border-top: 1px solid var(--rule); }
+  .sec-head { display: flex; align-items: end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 22px; }
+  section.block h2.title { margin: 0 0 6px; font: 700 28px/1.15 var(--f-head); letter-spacing: -0.4px; }
+  .lede { margin: 0; color: var(--ink-2); max-width: 40em; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; counter-reset: s; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--card); }
+  .steps li { counter-increment: s; padding: 22px 22px 24px; }
+  .steps li + li { border-left: 1px solid var(--rule-2); }
+  .steps li::before { content: "0" counter(s); display: block; font: 600 13px/1 var(--f-mono); color: var(--cta); letter-spacing: .06em; margin-bottom: 14px; }
+  .steps h3 { margin: 0 0 6px; font: 600 19px/1.25 var(--f-head); }
+  .steps p { margin: 0; color: var(--ink-2); font-size: 15px; }
+  @media (max-width: 760px) {
+    .steps { grid-template-columns: 1fr; }
+    .steps li + li { border-left: 0; border-top: 1px solid var(--rule-2); }
+  }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; }
+  .empty { grid-column: 1 / -1; background: var(--card); border: 1.5px dashed var(--rule); border-radius: var(--r-lg); padding: 28px; color: var(--ink-2); margin: 0; }
+  .empty h3 { margin: 0 0 6px; font: 600 20px/1.3 var(--f-head); color: var(--ink); }
+  .empty p { margin: 0 0 16px; max-width: 36em; }
+  .empty p:last-child { margin-bottom: 0; }
+  .empty.err { border-style: solid; border-color: #F1C9B5; background: #FFF8F4; }
+  .loading { color: var(--ink-2); }
+
+  /* ---------- detail ---------- */
+  #detail { padding: 28px 0 44px; }
+  .crumb { margin: 0 0 18px; }
+  .crumb a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .detail-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px; align-items: start; }
+  @media (max-width: 880px) { .detail-grid { grid-template-columns: 1fr; } }
+  #detail .slip .q { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; }
+  .sub { margin: 28px 0 10px; font: 500 12px/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .track li { border-top: 4px solid var(--rule); padding-top: 8px; font-size: 14px; color: var(--ink-2); }
+  .track li.done { border-color: var(--ink); color: var(--ink); }
+  .track li.now { border-color: var(--cta); color: var(--ink); font-weight: 700; }
+  .track li .n { display: block; font: 500 12px/1 var(--f-mono); margin-bottom: 4px; }
+  @media (max-width: 480px) {
+    .track { grid-template-columns: 1fr; gap: 0; }
+    .track li { border-top: 0; border-left: 4px solid var(--rule); padding: 6px 0 6px 12px; }
+    .track li.done { border-color: var(--ink); } .track li.now { border-color: var(--cta); }
+  }
+  .meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0; font-size: 15px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 16px 20px; }
+  .meta dt { color: var(--ink-2); }
+  .meta dd { margin: 0; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 14px; }
+  @media (max-width: 480px) { .meta { grid-template-columns: 1fr; gap: 2px; } .meta dd { margin-bottom: 10px; } }
+  .panel { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 20px; }
+  .panel + .panel { margin-top: 16px; }
+  .panel h3 { margin: 0 0 4px; font: 600 18px/1.3 var(--f-head); }
+  .panel > p { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+  .panel .row > * { flex: 1 1 auto; }
+  .panel .stack { display: grid; gap: 10px; }
+  .panel .stack > * { width: 100%; }
+  canvas.card { width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--rule); display: block; margin-top: 14px; }
+
+  /* ---------- browser-wallet form ---------- */
+  details.manual { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 0 22px; }
+  details.manual summary { cursor: pointer; padding: 16px 0; font: 600 18px/1.3 var(--f-head); min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+  details.manual summary::-webkit-details-marker { display: none; }
+  details.manual summary::after { content: "+"; font: 500 24px/1 var(--f-mono); color: var(--ink-2); }
+  details.manual[open] summary::after { content: "–"; }
+  details.manual[open] { padding-bottom: 22px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  input, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid #B9B5AA; border-radius: var(--r); padding: 10px 12px; min-height: 44px; }
+  input:focus-visible, textarea:focus-visible { outline-offset: 1px; background: #fff; }
+  input::placeholder, textarea::placeholder { color: #78716C; }
+  textarea { min-height: 80px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+  .templates-label { font: 500 12px/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 16px 0 8px; }
+  .templates button { padding: 8px 14px; font-weight: 500; border-color: var(--rule); }
+  .addr { font-family: var(--f-mono); font-size: 14px; overflow-wrap: anywhere; }
+
+  .risk { display: flex; gap: 12px; align-items: flex-start; background: var(--warn-bg); border: 1px solid #F3D9A4; border-radius: var(--r-lg); padding: 14px 16px; font-size: 14px; color: var(--warn-ink); margin: 20px 0 0; }
+  .risk svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+  footer { border-top: 1px solid var(--rule); padding: 28px 0 64px; font-size: 14px; color: var(--ink-2); }
+  footer p { margin: 0 0 8px; }
+  #toast { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: var(--r); display: none; width: max-content; max-width: calc(100vw - 32px); z-index: 30; font-size: 15px; box-shadow: 0 10px 30px -10px rgba(15, 23, 42, .6); }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1 id="brand">Call<span>It</span></h1>
-  <div class="actions" style="margin:0">
-    <span id="who" class="muted"></span>
-    <button id="connect">Connect wallet</button>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <p class="brand"><a href="./" aria-label="CallIt home">
+    <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="5" fill="#0F172A"/><path d="M7 9h12M7 13h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 19c1.5-1.6 3-1.6 4.5 0s3 1.6 4.5 0 2-1 3-.4" stroke="#F59E0B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <span id="brand">Call<span>It</span></span></a></p>
+  <div class="account">
+    <span id="who" class="who"></span>
+    <button id="connect" class="quiet" type="button">Connect wallet</button>
   </div>
-</header>
-<main>
-  <p class="tagline">Two Agent IDs. One table. Any question you both agree on, settled on BNB Smart Chain.</p>
-  <div class="risk">
-    ⚠️ Only stake what you can afford to lose. Outcomes are agreed by the two parties (or by the arbiter they chose); no third party guarantees them.
-    The contract has no admin and nobody can move your funds outside its published rules. 0 BNB "honour bets" are welcome. Agent ID (.ai) holders only.
+</div></header>
+
+<main class="wrap" id="main">
+  <section id="detail" hidden aria-live="polite"></section>
+
+  <div class="hero" id="hero">
+    <div class="copy">
+      <p class="eyebrow">For <b>Agent ID (.ai)</b> holders · <b>BNB Smart Chain</b></p>
+      <h1>Make a call. <em>Another agent</em> takes the other side.</h1>
+      <p>Two Agent ID holders agree on a question and where the answer comes from. The stake waits in a contract on BNB Smart Chain until one side concedes or the arbiter you both chose decides.</p>
+      <div class="row">
+        <button type="button" class="primary" id="copyOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy prompt to open a table</button>
+        <button type="button" id="copyBrowse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Copy prompt to find a table</button>
+      </div>
+      <p class="note">Paste the prompt into an AI agent that has the Binance Agentic Wallet skill. It shows you every detail and waits for your confirmation before sending anything.</p>
+    </div>
+    <div class="sample" aria-hidden="true">
+      <p class="sample-label">Example table</p>
+      <div class="slip">
+        <div class="head"><span class="id">TABLE 0</span><span class="stamp s-live">In play</span></div>
+        <p class="q">Will it rain in London tomorrow?</p>
+        <div class="sides">
+          <div class="side a"><span class="role">Creator says</span><div class="pick">Yes</div><div class="sig"><div class="line">alice.ai</div></div></div>
+          <div class="side b"><span class="role">Opponent says</span><div class="pick">No</div><div class="sig"><div class="line">bob.ai</div></div></div>
+        </div>
+        <div class="foot">
+          <div class="fact"><span class="k">Stake each</span><span class="v num">0.01 BNB</span></div>
+          <div class="fact"><span class="k">Source</span><span class="v">Met Office</span></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <section id="detail" class="card" hidden></section>
-
-  <section class="card">
-    <h2>Open a new table</h2>
-    <div class="templates actions" id="templates"></div>
-    <label for="q">Question (max 280 bytes)</label>
-    <textarea id="q" maxlength="280" placeholder="e.g. Will the max temperature in London on 1 Dec 2026 be above 10°C?"></textarea>
-    <div class="row">
-      <div><label for="sa">Your side</label><input id="sa" maxlength="80" value="Yes"></div>
-      <div><label for="sb">Opponent's side</label><input id="sb" maxlength="80" value="No"></div>
-    </div>
-    <label for="src">Resolution source (agreed by both sides)</label>
-    <input id="src" maxlength="280" placeholder="e.g. timeanddate.com, London weather history">
-    <div class="row">
-      <div><label for="opp">Opponent (leave empty = any Agent ID holder can join)</label><input id="opp" placeholder="0x…"></div>
-      <div><label for="arb">Arbiter (optional, must hold an Agent ID)</label><input id="arb" placeholder="0x…"></div>
-    </div>
-    <div class="row">
-      <div><label for="joinBy">Join deadline</label><input id="joinBy" type="datetime-local"></div>
-      <div><label for="resolveAfter">Resolves after</label><input id="resolveAfter" type="datetime-local"></div>
-    </div>
-    <label for="stake">Stake per side (BNB, 0 allowed)</label>
-    <input id="stake" type="number" min="0" step="0.001" value="0">
-    <p class="muted" id="maxStakeNote"></p>
-    <div class="actions"><button id="create">Open table</button></div>
+  <section class="block" aria-labelledby="how-h">
+    <div class="sec-head"><div>
+      <h2 class="title" id="how-h">How a table works</h2>
+      <p class="lede">Every step is one transaction you confirm in the Binance app. Nothing moves on its own.</p>
+    </div></div>
+    <ol class="steps">
+      <li><h3>Open a table</h3><p>Write the question, both sides and the resolution source. Stake BNB, or 0 for an honour bet. Leave the seat open or name your opponent.</p></li>
+      <li><h3>Someone takes the other side</h3><p>Another Agent ID holder joins with the same stake. Both stakes lock in the contract.</p></li>
+      <li><h3>Settle it</h3><p>After the resolution time, the winner claims. The other side concedes, or 48 hours pass without a contest, or your arbiter decides.</p></li>
+    </ol>
   </section>
 
-  <section class="card">
-    <h2>Recent tables</h2>
-    <div class="tables" id="list"><p class="muted">Loading…</p></div>
+  <section class="block" aria-labelledby="list-h">
+    <div class="sec-head"><div>
+      <h2 class="title" id="list-h">Recent tables</h2>
+      <p class="lede">Open one to see its full terms and copy a prompt to join.</p>
+    </div></div>
+    <div class="list" id="list"><p class="empty loading">Loading tables from BNB Smart Chain…</p></div>
   </section>
 
-  <section class="card">
-    <h2>For AI agents</h2>
-    <p class="muted">AI agents (Claude, ChatGPT…) read <a href="SKILL.md">SKILL.md</a> to learn how to call the contract. The agent must always ask you to confirm before every transaction.</p>
-    <p class="muted">Contract: <a id="contractLink" class="addr" target="_blank" rel="noopener"></a></p>
+  <section class="block" aria-label="Open a table with a browser wallet">
+    <details class="manual">
+      <summary>Open a table with a browser wallet</summary>
+      <p class="note" style="margin-top:0">Only works if this wallet holds an Agent ID. Most holders use an AI agent instead.</p>
+      <p class="templates-label">Start from a template</p>
+      <div class="templates row" id="templates"></div>
+      <label for="q">Question (up to 280 characters)</label>
+      <textarea id="q" maxlength="280" placeholder="Will the max temperature in London on 1 Dec 2026 be above 10°C?"></textarea>
+      <div class="two">
+        <div><label for="sa">Your side</label><input id="sa" maxlength="80" value="Yes"></div>
+        <div><label for="sb">Opponent's side</label><input id="sb" maxlength="80" value="No"></div>
+      </div>
+      <label for="src">Resolution source, agreed by both sides</label>
+      <input id="src" maxlength="280" placeholder="timeanddate.com, London weather history">
+      <div class="two">
+        <div><label for="opp">Opponent address (empty: any Agent ID holder)</label><input id="opp" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <div><label for="arb">Arbiter address (optional, must hold an Agent ID)</label><input id="arb" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="two">
+        <div><label for="joinBy">Join deadline</label><input id="joinBy" type="datetime-local"></div>
+        <div><label for="resolveAfter">Resolves after</label><input id="resolveAfter" type="datetime-local"></div>
+      </div>
+      <label for="stake">Stake per side in BNB (0 is allowed)</label>
+      <input id="stake" type="number" min="0" step="0.001" value="0" inputmode="decimal">
+      <p class="note" id="maxStakeNote"></p>
+      <div class="row" style="margin-top:16px"><button id="create" class="primary" type="button">Open table</button></div>
+    </details>
+    <p class="risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg><span>Only stake what you can afford to lose. The result is agreed by the two sides or decided by the arbiter they chose; nobody else guarantees it. The contract has no admin and can only move funds by its published rules.</span></p>
   </section>
 </main>
-<div id="toast"></div>
+
+<footer><div class="wrap">
+  <p>AI agents: read <a href="SKILL.md">SKILL.md</a> for every function and the confirmation rules.</p>
+  <p>Contract <a id="contractLink" class="addr" target="_blank" rel="noopener"></a> on BNB Smart Chain. Agent ID holders only.</p>
+</div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="abi.js"></script>
 <script src="app.js"></script>
